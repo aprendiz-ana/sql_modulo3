@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sentencias SQL · SENA</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700;800&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --ink: #0b1612;
+  --paper: #f5f7f5;
+  --green: #1a7a4a;
+  --green-bright: #22a862;
+  --green-pale: #e8f5ee;
+  --green-mid: #c2e8d0;
+  --accent: #0f5132;
+  --muted: #5a7a68;
+  --dim: #93b0a0;
+  --border: #d4e8dc;
+  --code-bg: #0d1f16;
+  --code-border: #1e3a26;
+  --kw: #6ee7b7;
+  --fn: #c4b5fd;
+  --st: #86efac;
+  --cm: #4a6a52;
+  --nm: #fbbf24;
+  --op: #34d399;
+}
+
+html, body { height: 100%; overflow: hidden; }
+body { font-family: 'Sora', sans-serif; background: var(--paper); color: var(--ink); display: flex; flex-direction: column; }
+
+/* ─── HEADER ─── */
+header {
+  background: var(--ink); padding: 0 32px; height: 54px;
+  display: flex; align-items: center; justify-content: space-between;
+  flex-shrink: 0; gap: 12px;
+}
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand-box {
+  width: 30px; height: 30px; background: var(--green-bright);
+  border-radius: 6px; display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: .72rem; color: #fff; letter-spacing: -.3px; flex-shrink: 0;
+}
+.brand-title { color: #fff; font-size: .82rem; font-weight: 600; }
+.brand-sub { color: var(--green-bright); font-size: .62rem; display: block; font-weight: 300; }
+.hright { display: flex; align-items: center; gap: 7px; }
+.hbtn {
+  font-family: 'Sora', sans-serif; background: transparent;
+  border: 1px solid rgba(255,255,255,.15); color: rgba(255,255,255,.6);
+  cursor: pointer; padding: 5px 13px; border-radius: 5px;
+  font-size: .7rem; font-weight: 600; transition: all .15s; white-space: nowrap;
+}
+.hbtn:hover { border-color: var(--green-bright); color: var(--green-bright); }
+.hbtn.primary { border-color: var(--green-bright); color: var(--green-bright); }
+.hbtn.primary:hover { background: var(--green-bright); color: #fff; }
+.slide-badge {
+  background: var(--green-bright); color: #fff;
+  font-size: .68rem; font-weight: 700; padding: 4px 11px;
+  border-radius: 4px; letter-spacing: .5px; white-space: nowrap;
+}
+
+/* ─── PROGRESS ─── */
+.progress { height: 3px; background: var(--border); flex-shrink: 0; }
+.progress-fill { height: 100%; background: var(--green-bright); transition: width .35s ease; }
+
+/* ─── MENU OVERLAY ─── */
+.overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(11,22,18,.93); z-index: 200;
+  align-items: center; justify-content: center;
+}
+.overlay.open { display: flex; }
+.menu-panel {
+  background: var(--ink); border: 1px solid rgba(255,255,255,.1);
+  border-radius: 16px; padding: 28px;
+  max-width: 580px; width: 92%; max-height: 88vh; overflow-y: auto;
+}
+.menu-panel h3 {
+  color: var(--green-bright); font-size: .82rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 18px; text-align: center;
+}
+.menu-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; }
+.menu-item {
+  background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08);
+  border-radius: 9px; padding: 11px 8px; cursor: pointer; text-align: center; transition: all .15s;
+}
+.menu-item:hover { border-color: var(--green-bright); background: rgba(34,168,98,.12); }
+.menu-item .m-icon { font-size: 1.2rem; margin-bottom: 4px; }
+.menu-item .m-num  { font-size: .56rem; color: var(--green-bright); font-weight: 700; text-transform: uppercase; letter-spacing: .8px; margin-bottom: 2px; }
+.menu-item .m-label { font-size: .7rem; font-weight: 600; color: rgba(255,255,255,.8); }
+.menu-close-btn {
+  display: block; margin: 18px auto 0;
+  background: var(--green-bright); color: #fff; border: none; cursor: pointer;
+  padding: 8px 28px; border-radius: 6px; font-size: .78rem; font-weight: 700; font-family: 'Sora', sans-serif;
+}
+
+/* ─── MAIN + SLIDES ─── */
+main { flex: 1; overflow: hidden; position: relative; }
+.slide {
+  position: absolute; inset: 0; display: none;
+  overflow-y: auto; padding: 30px 40px;
+  animation: appear .25s ease;
+}
+.slide.active { display: block; }
+@keyframes appear {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ─── FOOTER ─── */
+footer {
+  background: #fff; border-top: 1px solid var(--border);
+  padding: 10px 32px; display: flex; align-items: center;
+  justify-content: space-between; flex-shrink: 0; gap: 14px;
+}
+.dot-row { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; flex: 1; }
+.dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--border); cursor: pointer; transition: all .2s;
+}
+.dot.active { background: var(--green-bright); transform: scale(1.5); }
+.dot.done   { background: var(--green-mid); }
+.nav {
+  font-family: 'Sora', sans-serif; background: var(--green-bright);
+  color: #fff; border: none; cursor: pointer; padding: 8px 20px;
+  border-radius: 6px; font-size: .78rem; font-weight: 700; transition: background .15s; white-space: nowrap;
+}
+.nav:hover { background: var(--green); }
+.nav:disabled { background: var(--border); color: var(--dim); cursor: not-allowed; }
+.nav.back { background: #fff; color: var(--green); border: 1.5px solid var(--green); }
+.nav.back:hover { background: var(--green-pale); }
+.nav.back:disabled { border-color: var(--border); color: var(--dim); }
+
+/* ════════════════════════════════
+   SLIDE COMPONENTS
+════════════════════════════════ */
+.s-head { margin-bottom: 24px; }
+.s-chip {
+  display: inline-block; background: var(--green-pale); color: var(--green);
+  font-size: .6rem; font-weight: 700; padding: 3px 10px; border-radius: 3px;
+  text-transform: uppercase; letter-spacing: 1.2px; margin-bottom: 7px;
+}
+.s-head h2 { font-size: 1.55rem; font-weight: 800; color: var(--ink); line-height: 1.2; }
+.s-head p  { font-size: .78rem; color: var(--muted); margin-top: 5px; line-height: 1.5; }
+
+.dlbl {
+  font-size: .6rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px;
+  color: var(--green); margin-bottom: 8px; display: flex; align-items: center; gap: 7px;
+}
+.dlbl::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+.g2  { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.g3  { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+.g12 { display: grid; grid-template-columns: 1fr 1.8fr; gap: 20px; }
+.g21 { display: grid; grid-template-columns: 1.8fr 1fr; gap: 20px; }
+.g4  { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 12px; }
+
+.card { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 17px; }
+.card-icon { font-size: 1.5rem; margin-bottom: 9px; }
+.card h3 { font-size: .88rem; font-weight: 700; color: var(--ink); margin-bottom: 5px; }
+.card p  { font-size: .75rem; color: var(--muted); line-height: 1.65; }
+.card ul { padding-left: 16px; margin-top: 4px; }
+.card li { font-size: .75rem; color: var(--muted); line-height: 1.8; }
+.card.accent  { border-left: 3px solid var(--green-bright); }
+.card.blue    { border-left: 3px solid #3b82f6; }
+.card.amber   { border-left: 3px solid #f59e0b; }
+.card.red     { border-left: 3px solid #ef4444; }
+.card.purple  { border-left: 3px solid #a855f7; }
+
+.concept {
+  background: #fff; border: 1px solid var(--border);
+  border-radius: 10px; padding: 16px 18px; margin-bottom: 10px;
+}
+.concept .c-tag {
+  display: inline-block; font-family: 'Fira Code', monospace;
+  font-size: .7rem; font-weight: 600; padding: 3px 9px; border-radius: 4px; margin-bottom: 7px;
+}
+.c-green  { background: var(--green-pale); color: var(--green); }
+.c-blue   { background: #eff6ff; color: #1d4ed8; }
+.c-amber  { background: #fffbeb; color: #92400e; }
+.c-red    { background: #fef2f2; color: #b91c1c; }
+.c-purple { background: #faf5ff; color: #7c3aed; }
+.concept h4 { font-size: .85rem; font-weight: 700; color: var(--ink); margin-bottom: 4px; }
+.concept p  { font-size: .75rem; color: var(--muted); line-height: 1.65; }
+.concept .c-ex {
+  font-family: 'Fira Code', monospace; font-size: .73rem; color: var(--green);
+  background: var(--green-pale); padding: 5px 9px; border-radius: 5px;
+  display: block; margin-top: 7px;
+}
+
+.code {
+  background: var(--code-bg); border: 1px solid var(--code-border);
+  border-radius: 9px; padding: 14px 18px;
+  font-family: 'Fira Code', monospace; font-size: .76rem; line-height: 1.95;
+  overflow-x: auto; position: relative; margin: 8px 0;
+}
+.ctag {
+  position: absolute; top: 7px; right: 11px; font-family: 'Sora', sans-serif;
+  font-size: .55rem; color: #2a4a34; text-transform: uppercase; letter-spacing: 1px;
+}
+.kw { color: var(--kw); font-weight: 600; }
+.fn { color: var(--fn); }
+.st { color: var(--st); }
+.cm { color: var(--cm); font-style: italic; }
+.nm { color: var(--nm); }
+.op { color: var(--op); }
+.pl { color: #d1fae5; }
+
+code {
+  font-family: 'Fira Code', monospace; background: var(--green-pale);
+  color: var(--green); padding: 1px 5px; border-radius: 3px; font-size: .8em;
+}
+
+.tip  { background: var(--green-pale); border: 1px solid var(--green-mid); border-radius: 8px; padding: 10px 14px; font-size: .74rem; color: var(--green); display: flex; gap: 9px; margin: 9px 0; line-height: 1.55; }
+.warn { background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 10px 14px; font-size: .74rem; color: #92400e; display: flex; gap: 9px; margin: 9px 0; line-height: 1.55; }
+.info { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 10px 14px; font-size: .74rem; color: #1e40af; display: flex; gap: 9px; margin: 9px 0; line-height: 1.55; }
+
+.steps { display: flex; flex-direction: column; gap: 8px; }
+.step  { display: flex; gap: 10px; align-items: flex-start; }
+.sn {
+  min-width: 24px; height: 24px; background: var(--green-bright); color: #fff;
+  border-radius: 5px; font-size: .7rem; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; margin-top: 1px; font-family: 'Fira Code', monospace;
+}
+.step h4 { font-size: .8rem; font-weight: 700; color: var(--ink); }
+.step p  { font-size: .73rem; color: var(--muted); margin-top: 2px; line-height: 1.5; }
+
+.tbl { width: 100%; border-collapse: collapse; font-size: .73rem; }
+.tbl th {
+  background: var(--ink); color: var(--green-bright);
+  padding: 9px 12px; text-align: left; font-weight: 700;
+  font-size: .63rem; text-transform: uppercase; letter-spacing: .8px;
+}
+.tbl td { padding: 8px 12px; color: var(--muted); border-bottom: 1px solid var(--border); }
+.tbl tr:hover td { background: var(--green-pale); }
+
+.pill {
+  display: inline-block; font-family: 'Fira Code', monospace;
+  font-size: .66rem; font-weight: 600; padding: 2px 9px; border-radius: 4px;
+  background: var(--green-pale); color: var(--green);
+}
+.pill.b { background: #eff6ff; color: #1d4ed8; }
+.pill.a { background: #fffbeb; color: #92400e; }
+.pill.r { background: #fef2f2; color: #b91c1c; }
+
+.venn-wrap { position: relative; width: 76px; height: 46px; margin: 8px auto; }
+.vc { position: absolute; width: 46px; height: 46px; border-radius: 50%; }
+
+.vs-row {
+  display: grid; grid-template-columns: 1fr auto 1fr;
+  align-items: center; gap: 10px; background: #fff; border: 1px solid var(--border);
+  border-radius: 9px; padding: 12px 14px; margin-bottom: 8px;
+}
+.vs-mid { font-size: .65rem; font-weight: 700; color: var(--dim); text-align: center; }
+
+/* COVER */
+.cover {
+  background: var(--ink); min-height: 100%; padding: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; position: relative; overflow: hidden;
+}
+.cover::before {
+  content: 'SQL'; position: absolute; font-size: 24rem; font-weight: 800;
+  color: rgba(34,168,98,.06); pointer-events: none; user-select: none;
+  line-height: 1; letter-spacing: -8px;
+  top: 50%; left: 50%; transform: translate(-50%,-50%);
+}
+.cover-inner { position: relative; z-index: 1; padding: 32px 24px; }
+.cover-eyebrow {
+  font-size: .62rem; font-weight: 700; color: var(--green-bright);
+  letter-spacing: 2.5px; text-transform: uppercase; margin-bottom: 16px;
+}
+.cover h1 {
+  font-size: 5.5rem; font-weight: 800; color: #fff;
+  line-height: .95; letter-spacing: -3px; margin-bottom: 8px;
+}
+.cover h1 em { color: var(--green-bright); font-style: normal; }
+.cover-desc {
+  font-size: .85rem; color: rgba(255,255,255,.45);
+  max-width: 400px; margin: 0 auto 32px; font-weight: 300; line-height: 1.65;
+}
+.topic-grid {
+  display: grid; grid-template-columns: repeat(3,1fr);
+  gap: 7px; max-width: 480px; width: 100%; margin: 0 auto;
+}
+.topic-btn {
+  background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.1);
+  border-radius: 8px; padding: 10px 6px; cursor: pointer;
+  font-size: .68rem; font-weight: 600; color: rgba(255,255,255,.65);
+  transition: all .15s; text-align: center; font-family: 'Sora', sans-serif;
+}
+.topic-btn:hover { border-color: var(--green-bright); color: var(--green-bright); background: rgba(34,168,98,.1); }
+.topic-btn span { display: block; font-size: 1rem; margin-bottom: 3px; }
+
+.big-concept {
+  background: var(--ink); color: #fff; border-radius: 12px;
+  padding: 20px 24px; margin-bottom: 14px;
+}
+.big-concept .bc-label {
+  font-size: .58rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 2px; color: var(--green-bright); margin-bottom: 8px;
+}
+.big-concept h3 { font-size: 1rem; font-weight: 700; margin-bottom: 6px; color: #fff; }
+.big-concept p  { font-size: .75rem; color: rgba(255,255,255,.55); line-height: 1.65; }
+
+.lang-split { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+.lang-block { border-radius: 10px; padding: 16px; border: 1px solid; }
+.lang-block.ddl { background: var(--green-pale); border-color: var(--green-mid); }
+.lang-block.dml { background: #eff6ff; border-color: #bfdbfe; }
+.lang-block .lbl { font-family: 'Fira Code', monospace; font-size: .78rem; font-weight: 600; margin-bottom: 6px; }
+.lang-block.ddl .lbl { color: var(--green); }
+.lang-block.dml .lbl { color: #1d4ed8; }
+.lang-block p { font-size: .74rem; color: var(--muted); line-height: 1.6; margin-bottom: 8px; }
+.pill-row { display: flex; gap: 5px; flex-wrap: wrap; }
+
+@media (max-width: 680px) {
+  .g2, .g3, .g12, .g21, .lang-split, .topic-grid, .menu-grid, .g4 { grid-template-columns: 1fr !important; }
+  .cover h1 { font-size: 3.5rem; }
+  .slide { padding: 18px; }
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="brand">
+    <div class="brand-box">SN</div>
+    <div>
+      <div class="brand-title">SENA · Bases de Datos</div>
+      <span class="brand-sub">Sentencias SQL con MySQL</span>
+    </div>
+  </div>
+  <div class="hright">
+    <button class="hbtn primary" onclick="goTo(1)">🏠 Inicio</button>
+    <button class="hbtn" onclick="openMenu()">☰ Temas</button>
+    <div class="slide-badge" id="ctr">1 / 9</div>
+  </div>
+</header>
+<div class="progress"><div class="progress-fill" id="pbar" style="width:11.1%"></div></div>
+
+<!-- MENU OVERLAY -->
+<div class="overlay" id="overlay" onclick="overlayClick(event)">
+  <div class="menu-panel">
+    <h3>Ir a un tema</h3>
+    <div class="menu-grid">
+      <div class="menu-item" onclick="goTo(1)"><div class="m-icon">🏠</div><div class="m-num">Inicio</div><div class="m-label">Portada</div></div>
+      <div class="menu-item" onclick="goTo(2)"><div class="m-icon">💬</div><div class="m-num">01</div><div class="m-label">¿Qué es SQL?</div></div>
+      <div class="menu-item" onclick="goTo(3)"><div class="m-icon">🏗️</div><div class="m-num">02</div><div class="m-label">DDL vs DML</div></div>
+      <div class="menu-item" onclick="goTo(4)"><div class="m-icon">🗄️</div><div class="m-num">03</div><div class="m-label">CREATE DATABASE & TABLE</div></div>
+      <div class="menu-item" onclick="goTo(5)"><div class="m-icon">🔑</div><div class="m-num">04</div><div class="m-label">Restricciones</div></div>
+      <div class="menu-item" onclick="goTo(6)"><div class="m-icon">✏️</div><div class="m-num">05</div><div class="m-label">DML: INSERT · UPDATE · DELETE</div></div>
+      <div class="menu-item" onclick="goTo(7)"><div class="m-icon">🔍</div><div class="m-num">06</div><div class="m-label">SELECT</div></div>
+      <div class="menu-item" onclick="goTo(8)"><div class="m-icon">📊</div><div class="m-num">07</div><div class="m-label">Ordenar y Agrupar</div></div>
+      <div class="menu-item" onclick="goTo(9)"><div class="m-icon">🤝</div><div class="m-num">08</div><div class="m-label">JOIN</div></div>
+    </div>
+    <button class="menu-close-btn" onclick="closeMenu()">Cerrar</button>
+  </div>
+</div>
+
+<main>
+
+<!-- ══ S1 · PORTADA ══ -->
+<div class="slide active" id="s1">
+  <div class="cover">
+    <div class="cover-inner">
+      <div class="cover-eyebrow">Bases de Datos Relacionales · SENA</div>
+      <h1>SQL<em>.</em></h1>
+      <div class="cover-desc">El lenguaje que usamos para darle órdenes a una base de datos — crear, consultar, modificar y eliminar información.</div>
+      <div class="topic-grid">
+        <div class="topic-btn" onclick="goTo(2)"><span>💬</span>¿Qué es SQL?</div>
+        <div class="topic-btn" onclick="goTo(3)"><span>🏗️</span>DDL vs DML</div>
+        <div class="topic-btn" onclick="goTo(4)"><span>🗄️</span>CREATE</div>
+        <div class="topic-btn" onclick="goTo(5)"><span>🔑</span>Restricciones</div>
+        <div class="topic-btn" onclick="goTo(6)"><span>✏️</span>INSERT · UPDATE · DELETE</div>
+        <div class="topic-btn" onclick="goTo(7)"><span>🔍</span>SELECT</div>
+        <div class="topic-btn" onclick="goTo(8)"><span>📊</span>ORDER / GROUP BY</div>
+        <div class="topic-btn" onclick="goTo(9)"><span>🤝</span>JOIN</div>
+        <div class="topic-btn" onclick="goTo(1)" style="border-color:rgba(34,168,98,.2);color:rgba(34,168,98,.4);cursor:default;font-size:.6rem;display:flex;align-items:center;justify-content:center;">MySQL 8.0</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ S2 · ¿QUÉ ES SQL? ══ -->
+<div class="slide" id="s2">
+  <div class="s-head">
+    <div class="s-chip">Introducción</div>
+    <h2>¿Qué es SQL?</h2>
+    <p>El idioma estándar para comunicarse con bases de datos relacionales</p>
+  </div>
+
+  <div class="g12">
+    <div>
+      <div class="big-concept">
+        <div class="bc-label">Definición</div>
+        <h3>Structured Query Language</h3>
+        <p>Lenguaje de Consulta Estructurado. Es el idioma que usamos para darle órdenes a una base de datos. Cada vez que un sistema guarda, modifica o muestra información en pantalla — está usando SQL.</p>
+      </div>
+
+      <div class="tip">💡 <span>SQL lo usan MySQL, PostgreSQL, SQL Server y Oracle — aprenderlo una vez vale para todos los motores.</span></div>
+
+      <div class="info" style="margin-top:8px;">ℹ️ <span>En esta clase trabajamos con <strong>MySQL</strong>, el motor más usado en aplicaciones web y empresariales del mundo.</span></div>
+    </div>
+
+    <div>
+      <div class="dlbl">Ejemplos del mundo real</div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;">
+        <div class="card accent">
+          <div style="font-size:1.3rem;margin-bottom:6px;">🏦</div>
+          <h3>Banco</h3>
+          <p>Cuando guarda los datos de un cliente nuevo en el sistema.</p>
+        </div>
+        <div class="card blue">
+          <div style="font-size:1.3rem;margin-bottom:6px;">🏥</div>
+          <h3>Hospital</h3>
+          <p>Cuando registra un paciente o actualiza su historial médico.</p>
+        </div>
+        <div class="card amber">
+          <div style="font-size:1.3rem;margin-bottom:6px;">🎓</div>
+          <h3>Universidad</h3>
+          <p>Cuando matricula un estudiante o consulta sus notas.</p>
+        </div>
+      </div>
+      <div class="tip">💡 <span>En <strong>todos</strong> esos casos se están ejecutando sentencias SQL en segundo plano.</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ S3 · DDL VS DML ══ -->
+<div class="slide" id="s3">
+  <div class="s-head">
+    <div class="s-chip">Clasificación</div>
+    <h2>Tipos de Sentencias SQL</h2>
+    <p>SQL se divide principalmente en dos grandes grupos</p>
+  </div>
+
+  <div class="lang-split" style="margin-bottom:18px;">
+    <div class="lang-block ddl">
+      <div class="lbl">DDL — Data Definition Language</div>
+      <p><strong>Lenguaje de Definición de Datos.</strong> Sirve para construir la base de datos: crear la estructura antes de que existan los datos. DDL no trabaja con información como nombres o edades — trabaja con la <em>arquitectura</em>.</p>
+      <div class="pill-row">
+        <span class="pill">CREATE</span>
+        <span class="pill">ALTER</span>
+        <span class="pill">DROP</span>
+      </div>
+    </div>
+    <div class="lang-block dml">
+      <div class="lbl">DML — Data Manipulation Language</div>
+      <p><strong>Lenguaje de Manipulación de Datos.</strong> Sirve para trabajar con la información que ya está almacenada. DML inserta, modifica, consulta o elimina registros.</p>
+      <div class="pill-row">
+        <span class="pill b">INSERT</span>
+        <span class="pill b">SELECT</span>
+        <span class="pill b">UPDATE</span>
+        <span class="pill b">DELETE</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="big-concept">
+    <div class="bc-label">Analogía</div>
+    <h3>Primero el edificio, luego los muebles</h3>
+    <p>DDL construye el edificio (la estructura). DML mete los muebles y los reorganiza (los datos). Sin estructura no hay dónde guardar nada.</p>
+  </div>
+
+  <div class="tip">💡 <span>Primero se crea la estructura con <strong>DDL</strong> — luego se trabaja con la información usando <strong>DML</strong>.</span></div>
+</div>
+
+<!-- ══ S4 · CREATE DATABASE & TABLE ══ -->
+<div class="slide" id="s4">
+  <div class="s-head">
+    <div class="s-chip">DDL</div>
+    <h2>Crear la Estructura</h2>
+    <p>CREATE DATABASE y CREATE TABLE — los primeros comandos que necesitas</p>
+  </div>
+
+  <div class="g2">
+    <div>
+      <div class="dlbl">CREATE DATABASE</div>
+      <div class="concept">
+        <div class="c-tag c-green">Definición</div>
+        <h4>Crea el espacio principal de almacenamiento</h4>
+        <p>Es como crear la carpeta raíz del sistema. Sin base de datos no hay dónde guardar nada.</p>
+        <span class="c-ex">CREATE DATABASE universidad;</span>
+      </div>
+
+      <div class="dlbl">CREATE TABLE</div>
+      <div class="concept">
+        <div class="c-tag c-blue">Definición</div>
+        <h4>Crea las tablas donde se guardan los datos</h4>
+        <p>Cada tabla organiza información específica. Al crearla defines sus columnas y los tipos de datos que acepta cada una.</p>
+        <span class="c-ex">CREATE TABLE estudiantes ( ... );</span>
+      </div>
+
+      <div class="info">ℹ️ <span>Primero se crea la BD con <code>CREATE DATABASE</code>, luego se activa con <code>USE universidad;</code> y después se crean las tablas.</span></div>
+    </div>
+
+    <div>
+      <div class="dlbl">Ejemplo completo</div>
+      <div class="code">
+        <span class="ctag">MySQL</span>
+<span class="cm">-- 1. Crear la base de datos</span>
+<span class="kw">CREATE DATABASE</span> <span class="fn">universidad</span><span class="pl">;</span>
+
+<span class="cm">-- 2. Activarla para trabajar</span>
+<span class="kw">USE</span> <span class="fn">universidad</span><span class="pl">;</span>
+
+<span class="cm">-- 3. Crear la tabla estudiantes</span>
+<span class="kw">CREATE TABLE</span> <span class="fn">estudiantes</span> <span class="pl">(</span>
+  id      <span class="op">INT</span>          <span class="kw">PRIMARY KEY AUTO_INCREMENT</span><span class="pl">,</span>
+  nombre  <span class="op">VARCHAR</span><span class="pl">(100)</span> <span class="kw">NOT NULL</span><span class="pl">,</span>
+  correo  <span class="op">VARCHAR</span><span class="pl">(150)</span><span class="pl">,</span>
+  edad    <span class="op">INT</span>
+<span class="pl">);</span>
+      </div>
+      <div class="warn">⚠️ <span>Después de <code>USE universidad;</code> todas las consultas aplican a esa base de datos.</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ S5 · RESTRICCIONES ══ -->
+<div class="slide" id="s5">
+  <div class="s-head">
+    <div class="s-chip">DDL — Restricciones</div>
+    <h2>Reglas que Protegen los Datos</h2>
+    <p>Las restricciones garantizan que la información sea correcta, completa y consistente</p>
+  </div>
+
+  <div class="g2" style="margin-bottom:14px;">
+    <div class="card accent">
+      <div class="card-icon">🔑</div>
+      <h3>PRIMARY KEY — Clave Primaria</h3>
+      <p>Identifica cada registro de forma <strong>única</strong>. No puede repetirse ni ser nulo. Sin clave primaria podríamos tener datos duplicados.</p>
+      <div style="margin-top:10px;padding:8px 10px;background:var(--green-pale);border-radius:6px;font-size:.72rem;color:var(--green);">
+        Ej: La cédula identifica a cada persona. No pueden existir dos personas con la misma cédula.
+      </div>
+    </div>
+    <div class="card red">
+      <div class="card-icon">🚫</div>
+      <h3>NOT NULL</h3>
+      <p>Restricción que <strong>obliga</strong> a que el campo tenga valor. Evita que la información quede incompleta en la tabla.</p>
+      <div style="margin-top:10px;padding:8px 10px;background:#fef2f2;border-radius:6px;font-size:.72rem;color:#b91c1c;">
+        Ej: Un estudiante no puede registrarse sin nombre. El campo nombre siempre debe tener valor.
+      </div>
+    </div>
+    <div class="card amber">
+      <div class="card-icon">⚡</div>
+      <h3>AUTO_INCREMENT</h3>
+      <p>El sistema genera el número <strong>automáticamente</strong> y de forma consecutiva cada vez que se agrega un registro. Evita errores humanos y duplicaciones.</p>
+      <div style="margin-top:10px;padding:8px 10px;background:#fffbeb;border-radius:6px;font-size:.72rem;color:#92400e;">
+        Ej: Cada paciente nuevo recibe automáticamente el número siguiente: 1, 2, 3…
+      </div>
+    </div>
+    <div class="card blue">
+      <div class="card-icon">🔗</div>
+      <h3>FOREIGN KEY — Clave Foránea</h3>
+      <p>Campo que <strong>relaciona</strong> una tabla con otra. Garantiza integridad referencial — no puedes referenciar algo que no existe.</p>
+      <div style="margin-top:10px;padding:8px 10px;background:#eff6ff;border-radius:6px;font-size:.72rem;color:#1d4ed8;">
+        Ej: Evita asignar un estudiante a una carrera que no existe en la tabla carreras.
+      </div>
+    </div>
+  </div>
+
+  <div class="code">
+    <span class="ctag">Ejemplo con FK</span>
+<span class="kw">CREATE TABLE</span> <span class="fn">estudiantes</span> <span class="pl">(</span>
+  id         <span class="op">INT</span> <span class="kw">PRIMARY KEY AUTO_INCREMENT</span><span class="pl">,</span>
+  nombre     <span class="op">VARCHAR</span><span class="pl">(100)</span> <span class="kw">NOT NULL</span><span class="pl">,</span>
+  carrera_id <span class="op">INT</span><span class="pl">,</span>
+  <span class="kw">FOREIGN KEY</span> <span class="pl">(carrera_id)</span> <span class="kw">REFERENCES</span> <span class="fn">carreras</span><span class="pl">(id)</span>
+<span class="pl">);</span>
+  </div>
+</div>
+
+<!-- ══ S6 · DML: INSERT / UPDATE / DELETE ══ -->
+<div class="slide" id="s6">
+  <div class="s-head">
+    <div class="s-chip">DML — Data Manipulation Language</div>
+    <h2>Manipular los Datos</h2>
+    <p>INSERT · UPDATE · DELETE — trabajar con la información almacenada</p>
+  </div>
+
+  <div class="g3" style="margin-bottom:14px;">
+    <div class="card accent">
+      <div class="card-icon">➕</div>
+      <h3>INSERT</h3>
+      <p>Agrega nuevos registros a una tabla. Cada vez que entra información nueva al sistema se ejecuta un INSERT.</p>
+      <div style="margin-top:8px;font-size:.7rem;font-style:italic;color:var(--muted);">Ej: Se matricula un estudiante nuevo. Se agrega un cliente.</div>
+    </div>
+    <div class="card amber">
+      <div class="card-icon">🔄</div>
+      <h3>UPDATE</h3>
+      <p>Modifica información existente. Corrige o actualiza datos. Siempre debe usarse con <code>WHERE</code>.</p>
+      <div style="margin-top:8px;font-size:.7rem;font-style:italic;color:var(--muted);">Ej: Un cliente cambia su número de teléfono.</div>
+    </div>
+    <div class="card red">
+      <div class="card-icon">🗑️</div>
+      <h3>DELETE</h3>
+      <p>Elimina registros específicos. Debe usarse con cuidado — borra permanentemente.</p>
+      <div style="margin-top:8px;font-size:.7rem;font-style:italic;color:var(--muted);">Ej: Un empleado renuncia y se elimina su registro.</div>
+    </div>
+  </div>
+
+  <div class="g2">
+    <div>
+      <div class="dlbl">INSERT</div>
+      <div class="code">
+<span class="kw">INSERT INTO</span> <span class="fn">estudiantes</span> <span class="pl">(nombre, correo, edad)</span>
+<span class="kw">VALUES</span> <span class="pl">(</span><span class="st">'Ana García'</span><span class="pl">,</span> <span class="st">'ana@correo.com'</span><span class="pl">,</span> <span class="nm">20</span><span class="pl">);</span>
+      </div>
+      <div class="dlbl" style="margin-top:10px;">UPDATE</div>
+      <div class="code">
+<span class="kw">UPDATE</span> <span class="fn">estudiantes</span>
+<span class="kw">SET</span>    correo <span class="op">=</span> <span class="st">'nuevo@correo.com'</span>
+<span class="kw">WHERE</span>  id <span class="op">=</span> <span class="nm">5</span><span class="pl">;</span>
+      </div>
+    </div>
+    <div>
+      <div class="dlbl">DELETE</div>
+      <div class="code">
+<span class="kw">DELETE FROM</span> <span class="fn">estudiantes</span>
+<span class="kw">WHERE</span> id <span class="op">=</span> <span class="nm">5</span><span class="pl">;</span>
+      </div>
+      <div class="warn">⚠️ <span>Si ejecutas <code>DELETE FROM estudiantes;</code> sin <code>WHERE</code>, eliminas <strong>todos</strong> los registros. Siempre filtra.</span></div>
+      <div class="warn">⚠️ <span>Lo mismo con <code>UPDATE</code> sin <code>WHERE</code>: modificaría <strong>toda</strong> la tabla.</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ S7 · SELECT ══ -->
+<div class="slide" id="s7">
+  <div class="s-head">
+    <div class="s-chip">DML · Consultas</div>
+    <h2>SELECT — La Sentencia Más Utilizada</h2>
+    <p>Sin SELECT no podríamos ver la información. Es la herramienta de consulta principal.</p>
+  </div>
+
+  <div class="g2">
+    <div>
+      <div class="dlbl">Consulta básica</div>
+      <div class="code" style="margin-bottom:10px;">
+<span class="cm">-- Ver todos los estudiantes</span>
+<span class="kw">SELECT</span> <span class="op">*</span> <span class="kw">FROM</span> <span class="fn">estudiantes</span><span class="pl">;</span>
+
+<span class="cm">-- Ver solo nombre y correo</span>
+<span class="kw">SELECT</span> nombre<span class="pl">,</span> correo
+<span class="kw">FROM</span>   <span class="fn">estudiantes</span><span class="pl">;</span>
+      </div>
+
+      <div class="dlbl">WHERE — Filtrar</div>
+      <div class="code">
+<span class="cm">-- Solo mayores de 18 años</span>
+<span class="kw">SELECT</span> nombre<span class="pl">,</span> edad
+<span class="kw">FROM</span>   <span class="fn">estudiantes</span>
+<span class="kw">WHERE</span>  edad <span class="op">&gt;</span> <span class="nm">18</span><span class="pl">;</span>
+      </div>
+
+      <div class="tip">💡 <span><code>WHERE</code> filtra filas según una condición. Solo muestra los registros que la cumplen.</span></div>
+    </div>
+
+    <div>
+      <div class="dlbl">Estructura completa de un SELECT</div>
+      <div class="code">
+<span class="kw">SELECT</span>   columnas
+<span class="kw">FROM</span>     tabla
+<span class="kw">WHERE</span>    condición        <span class="cm">-- filtrar</span>
+<span class="kw">ORDER BY</span> columna <span class="kw">ASC</span>    <span class="cm">-- ordenar</span>
+<span class="kw">LIMIT</span>    <span class="nm">10</span><span class="pl">;</span>             <span class="cm">-- limitar</span>
+      </div>
+
+      <div class="g2" style="margin-top:10px; gap:8px;">
+        <div class="card accent" style="padding:10px;text-align:center;">
+          <div style="font-family:'Fira Code',monospace;font-size:.85rem;font-weight:600;color:var(--green);">ORDER BY ... ASC</div>
+          <p style="margin-top:4px;">Menor → Mayor · A → Z</p>
+        </div>
+        <div class="card amber" style="padding:10px;text-align:center;">
+          <div style="font-family:'Fira Code',monospace;font-size:.85rem;font-weight:600;color:#92400e;">ORDER BY ... DESC</div>
+          <p style="margin-top:4px;">Mayor → Menor · Z → A</p>
+        </div>
+      </div>
+      <div class="tip" style="margin-top:8px;">💡 <span>Ej: Ver todos los estudiantes mayores de edad ordenados por apellido.</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ S8 · ORDER BY / GROUP BY / FUNCIONES ══ -->
+<div class="slide" id="s8">
+  <div class="s-head">
+    <div class="s-chip">DML · Consultas avanzadas</div>
+    <h2>Agrupar y Calcular</h2>
+    <p>GROUP BY y funciones de agregación — analizar conjuntos de datos</p>
+  </div>
+
+  <div class="g2">
+    <div>
+      <div class="dlbl">GROUP BY — Agrupar</div>
+      <div class="code" style="margin-bottom:10px;">
+<span class="cm">-- Cuántos estudiantes hay por carrera</span>
+<span class="kw">SELECT</span>
+  carrera_id<span class="pl">,</span>
+  <span class="fn">COUNT</span><span class="pl">(*)</span> <span class="kw">AS</span> <span class="st">total</span>
+<span class="kw">FROM</span>     <span class="fn">estudiantes</span>
+<span class="kw">GROUP BY</span> carrera_id<span class="pl">;</span>
+
+<span class="cm">-- Promedio de notas por curso</span>
+<span class="kw">SELECT</span>
+  curso_id<span class="pl">,</span>
+  <span class="fn">AVG</span><span class="pl">(nota)</span> <span class="kw">AS</span> <span class="st">promedio</span>
+<span class="kw">FROM</span>     <span class="fn">calificaciones</span>
+<span class="kw">GROUP BY</span> curso_id<span class="pl">;</span>
+      </div>
+      <div class="tip">💡 <span><code>GROUP BY</code> agrupa filas con el mismo valor en una columna para poder hacer cálculos sobre cada grupo.</span></div>
+    </div>
+
+    <div>
+      <div class="dlbl">Funciones de agregación</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">
+        <div style="text-align:center;padding:12px;background:var(--green-pale);border-radius:8px;">
+          <div style="font-family:'Fira Code',monospace;font-size:.9rem;font-weight:600;color:var(--green);">COUNT(*)</div>
+          <p style="font-size:.7rem;color:var(--muted);margin-top:4px;">Contar registros</p>
+        </div>
+        <div style="text-align:center;padding:12px;background:var(--green-pale);border-radius:8px;">
+          <div style="font-family:'Fira Code',monospace;font-size:.9rem;font-weight:600;color:var(--green);">SUM(col)</div>
+          <p style="font-size:.7rem;color:var(--muted);margin-top:4px;">Sumar valores</p>
+        </div>
+        <div style="text-align:center;padding:12px;background:var(--green-pale);border-radius:8px;">
+          <div style="font-family:'Fira Code',monospace;font-size:.9rem;font-weight:600;color:var(--green);">AVG(col)</div>
+          <p style="font-size:.7rem;color:var(--muted);margin-top:4px;">Promedio</p>
+        </div>
+        <div style="text-align:center;padding:12px;background:var(--green-pale);border-radius:8px;">
+          <div style="font-family:'Fira Code',monospace;font-size:.9rem;font-weight:600;color:var(--green);">MAX / MIN</div>
+          <p style="font-size:.7rem;color:var(--muted);margin-top:4px;">Máximo / Mínimo</p>
+        </div>
+      </div>
+
+      <div class="vs-row">
+        <div style="text-align:center;">
+          <div style="font-size:.72rem;font-weight:700;color:#1d4ed8;margin-bottom:3px;">WHERE</div>
+          <p style="font-size:.7rem;color:var(--muted);">Filtra filas <strong>antes</strong> de agrupar</p>
+        </div>
+        <div class="vs-mid">VS</div>
+        <div style="text-align:center;">
+          <div style="font-size:.72rem;font-weight:700;color:#7c3aed;margin-bottom:3px;">HAVING</div>
+          <p style="font-size:.7rem;color:var(--muted);">Filtra grupos <strong>después</strong> de agrupar</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ S9 · JOINs ══ -->
+<div class="slide" id="s9">
+  <div class="s-head">
+    <div class="s-chip">DML · Consultas multitabla</div>
+    <h2>Relacionar Tablas con JOIN</h2>
+    <p>En bases de datos relacionales la información no está en una sola tabla — JOIN la combina</p>
+  </div>
+
+  <div class="big-concept" style="margin-bottom:14px;">
+    <div class="bc-label">Contexto</div>
+    <h3>Ejemplo: estudiantes y carreras</h3>
+    <p>Un estudiante pertenece a una carrera. El campo <code style="color:#86efac;">carrera_id</code> en estudiantes es la clave foránea que conecta ambas tablas. Con JOIN podemos ver el nombre del estudiante junto al nombre de su carrera en una sola consulta.</p>
+  </div>
+
+  <div class="g3" style="margin-bottom:14px;">
+    <div class="card" style="border-top:3px solid var(--green-bright);text-align:center;">
+      <div class="venn-wrap">
+        <div class="vc" style="background:rgba(59,130,246,.35);left:0;top:0;"></div>
+        <div class="vc" style="background:rgba(26,122,74,.35);left:22px;top:0;"></div>
+      </div>
+      <div style="font-family:'Fira Code',monospace;font-size:.8rem;font-weight:600;color:var(--green);margin-bottom:5px;">INNER JOIN</div>
+      <p>Solo los que tienen correspondencia en <strong>ambas tablas</strong>. Sin carrera asignada → no aparece.</p>
+    </div>
+    <div class="card" style="border-top:3px solid #3b82f6;text-align:center;">
+      <div class="venn-wrap">
+        <div class="vc" style="background:rgba(59,130,246,.8);left:0;top:0;"></div>
+        <div class="vc" style="background:rgba(26,122,74,.2);left:22px;top:0;"></div>
+      </div>
+      <div style="font-family:'Fira Code',monospace;font-size:.8rem;font-weight:600;color:#1d4ed8;margin-bottom:5px;">LEFT JOIN</div>
+      <p><strong>Todos los estudiantes</strong>, tengan o no carrera. Sin carrera → NULL en ese campo.</p>
+    </div>
+    <div class="card" style="border-top:3px solid #f59e0b;text-align:center;">
+      <div class="venn-wrap">
+        <div class="vc" style="background:rgba(59,130,246,.2);left:0;top:0;"></div>
+        <div class="vc" style="background:rgba(26,122,74,.8);left:22px;top:0;"></div>
+      </div>
+      <div style="font-family:'Fira Code',monospace;font-size:.8rem;font-weight:600;color:#92400e;margin-bottom:5px;">RIGHT JOIN</div>
+      <p><strong>Todas las carreras</strong>, tengan o no estudiantes. Sin estudiante → NULL en ese campo.</p>
+    </div>
+  </div>
+
+  <div class="code">
+    <span class="ctag">Los tipos de JOIN</span>
+<span class="cm">-- INNER: solo estudiantes con carrera válida</span>
+<span class="kw">SELECT</span> <span class="fn">e.nombre</span><span class="pl">,</span> <span class="fn">c.nombre</span> <span class="kw">AS</span> <span class="st">carrera</span>
+<span class="kw">FROM</span> <span class="fn">estudiantes e</span> <span class="kw">INNER JOIN</span> <span class="fn">carreras c</span> <span class="kw">ON</span> <span class="fn">c.id</span> <span class="op">=</span> <span class="fn">e.carrera_id</span><span class="pl">;</span>
+
+<span class="cm">-- LEFT: todos los estudiantes (carrera puede ser NULL)</span>
+<span class="kw">SELECT</span> <span class="fn">e.nombre</span><span class="pl">,</span> <span class="fn">c.nombre</span> <span class="kw">AS</span> <span class="st">carrera</span>
+<span class="kw">FROM</span> <span class="fn">estudiantes e</span> <span class="kw">LEFT JOIN</span> <span class="fn">carreras c</span> <span class="kw">ON</span> <span class="fn">c.id</span> <span class="op">=</span> <span class="fn">e.carrera_id</span><span class="pl">;</span>
+  </div>
+</div>
+
+</main>
+
+<!-- FOOTER -->
+<footer>
+  <button class="nav back" id="bp" onclick="nav(-1)" disabled>← Anterior</button>
+  <div class="dot-row" id="dots"></div>
+  <button class="nav" id="bn" onclick="nav(1)">Siguiente →</button>
+</footer>
+
+<script>
+const TOTAL = 9, slides = [];
+let cur = 1;
+const dotsEl = document.getElementById('dots');
+for (let i = 1; i <= TOTAL; i++) {
+  const d = document.createElement('div');
+  d.className = 'dot' + (i === 1 ? ' active' : '');
+  d.onclick = () => goTo(i);
+  dotsEl.appendChild(d);
+  slides.push(document.getElementById('s' + i));
+}
+function goTo(n) {
+  if (n < 1 || n > TOTAL) return;
+  slides[cur-1].classList.remove('active');
+  cur = n;
+  slides[cur-1].classList.add('active');
+  slides[cur-1].scrollTop = 0;
+  dotsEl.querySelectorAll('.dot').forEach((d,i) => {
+    d.classList.toggle('active', i+1 === cur);
+    d.classList.toggle('done', i+1 < cur);
+  });
+  document.getElementById('ctr').textContent = cur + ' / ' + TOTAL;
+  document.getElementById('pbar').style.width = (cur/TOTAL*100) + '%';
+  document.getElementById('bp').disabled = cur === 1;
+  document.getElementById('bn').textContent = cur === TOTAL ? '🏠 Volver al inicio' : 'Siguiente →';
+  document.getElementById('bn').disabled = false;
+  document.getElementById('overlay').classList.remove('open');
+}
+function nav(d) {
+  if (cur === TOTAL && d === 1) { goTo(1); return; }
+  goTo(cur + d);
+}
+function openMenu()  { document.getElementById('overlay').classList.add('open'); }
+function closeMenu() { document.getElementById('overlay').classList.remove('open'); }
+function overlayClick(e) { if (e.target === document.getElementById('overlay')) closeMenu(); }
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') nav(1);
+  if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')   nav(-1);
+  if (e.key === 'Escape') closeMenu();
+  if (e.key === 'm' || e.key === 'M') openMenu();
+});
+let tx = 0;
+document.querySelector('main').addEventListener('touchstart', e => { tx = e.touches[0].clientX; }, {passive:true});
+document.querySelector('main').addEventListener('touchend',   e => { const d = tx - e.changedTouches[0].clientX; if (Math.abs(d) > 50) nav(d > 0 ? 1 : -1); }, {passive:true});
+</script>
+</body>
+</html>
